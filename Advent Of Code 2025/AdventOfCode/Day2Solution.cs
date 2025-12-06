@@ -17,14 +17,13 @@ internal class Day2Solution : ISolution
             for (var id = range.Start; id <= range.End; id++)
             {
                 var idDigitCount = GetDigitCount(id);
-                var repeatingDigitCount = idDigitCount / 2;
 
-                if (idDigitCount % repeatingDigitCount != 0)
+                if (idDigitCount % 2 != 0)
                 {
                     continue;
                 }
 
-                if (IsRepeating(id, repeatingDigitCount))
+                if (IsRepeating(id, idDigitCount / 2))
                 {
                     invalidIdSum += id;
                 }

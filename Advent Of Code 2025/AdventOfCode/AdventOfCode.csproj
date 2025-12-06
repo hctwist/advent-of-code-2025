@@ -9,7 +9,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <PackageReference Include="AdventOfCode.Framework" Version="2.6.0" />
+      <PackageReference Include="AdventOfCode.Framework" Version="2.6.2" />
     </ItemGroup>
 
 </Project>
