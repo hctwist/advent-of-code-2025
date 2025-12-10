@@ -52,13 +52,13 @@ internal class Day9Solution : ISolution
 
                 foreach (var line in lines)
                 {
-                    var b1 = line.Start.IsBetweenExclusive(redTilePoints[i], redTilePoints[j]) && !line.End.IsBetweenInclusive(redTilePoints[i], redTilePoints[j]);
-                    var b2 = line.End.IsBetweenExclusive(redTilePoints[i], redTilePoints[j]) && !line.Start.IsBetweenInclusive(redTilePoints[i], redTilePoints[j]);
-
-                    if (b1 || b2)
-                    {
-                        invalid = true;
-                    }
+                    // var b1 = line.Start.IsBetweenExclusive(redTilePoints[i], redTilePoints[j]) && !line.End.IsBetweenInclusive(redTilePoints[i], redTilePoints[j]);
+                    // var b2 = line.End.IsBetweenExclusive(redTilePoints[i], redTilePoints[j]) && !line.Start.IsBetweenInclusive(redTilePoints[i], redTilePoints[j]);
+                    //
+                    // if (b1 || b2)
+                    // {
+                    //     invalid = true;
+                    // }
                 }
 
                 if (!invalid)
@@ -97,25 +97,28 @@ internal class Day9Solution : ISolution
         {
             return (long.Min(point1.X, point2.X) <= X && X <= long.Max(point1.X, point2.X)) && (long.Min(point1.Y, point2.Y) <= Y && Y <= long.Max(point1.Y, point2.Y));
         }
-
-        internal bool IsBetweenExclusive(Point point1, Point point2)
-        {
-            // TODO This needs to be one exclusive, the other inclusive or exclusive...
-
-            if (long.Min(point1.X, point2.X) < X && X < long.Max(point1.X, point2.X))
-            {
-                return long.Min(point1.Y, point2.Y) <= Y && Y <= long.Max(point1.Y, point2.Y);
-            }
-            else if (long.Min(point1.Y, point2.Y) < Y && Y < long.Max(point1.Y, point2.Y))
-            {
-                return long.Min(point1.X, point2.X) <= X && X <= long.Max(point1.X, point2.X);
-            }
-            else
-            {
-                return false;
-            }
-        }
     }
 
-    private readonly record struct Line(Point Start, Point End);
+    private readonly record struct Rectangle(Point Point1, Point Point2)
+    {
+        internal long Area => Point1.AreaTo(Point2);
+    }
+
+    private readonly record struct Line(Point Start, Point End)
+    {
+        internal bool Cuts(Rectangle rectangle)
+        {
+            throw new NotImplementedException();
+        }
+
+        private bool BetweenExclusive(long value, long bound1, long bound2)
+        {
+            return long.Min(bound1, bound2) < value && value < long.Max(bound1, bound2);
+        }
+
+        private bool BetweenInclusive(long value, long bound1, long bound2)
+        {
+            return long.Min(bound1, bound2) <= value && value <= long.Max(bound1, bound2);
+        }
+    }
 }
