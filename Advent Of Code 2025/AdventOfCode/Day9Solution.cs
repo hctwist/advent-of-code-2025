@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
 using System.Formats.Asn1;
 using AdventOfCode.Framework.Solutions;
 
@@ -18,7 +19,8 @@ internal class Day9Solution : ISolution
         {
             for (var j = i + 1; j < redTilePoints.Count; j++)
             {
-                areas.Add(redTilePoints[i].AreaTo(redTilePoints[j]));
+                var rectangle = new Rectangle(redTilePoints[i], redTilePoints[j]);
+                areas.Add(rectangle.Area);
             }
         }
 
@@ -41,29 +43,31 @@ internal class Day9Solution : ISolution
 
         for (var i = 0; i < redTilePoints.Count; i++)
         {
+            logger.Log($"Point {i}");
+
             for (var j = i + 1; j < redTilePoints.Count; j++)
             {
-                if (redTilePoints[i].AreaTo(redTilePoints[j]) == 50)
+                if (redTilePoints[i] == new Point(11, 1) && redTilePoints[j] == new Point(2, 5))
                 {
                     Debugger.Break();
                 }
+
+                var rectangle = new Rectangle(redTilePoints[i], redTilePoints[j]);
 
                 var invalid = false;
 
                 foreach (var line in lines)
                 {
-                    // var b1 = line.Start.IsBetweenExclusive(redTilePoints[i], redTilePoints[j]) && !line.End.IsBetweenInclusive(redTilePoints[i], redTilePoints[j]);
-                    // var b2 = line.End.IsBetweenExclusive(redTilePoints[i], redTilePoints[j]) && !line.Start.IsBetweenInclusive(redTilePoints[i], redTilePoints[j]);
-                    //
-                    // if (b1 || b2)
-                    // {
-                    //     invalid = true;
-                    // }
+                    if (line.Intersects(rectangle))
+                    {
+                        invalid = true;
+                        break;
+                    }
                 }
 
                 if (!invalid)
                 {
-                    areas.Add(redTilePoints[i].AreaTo(redTilePoints[j]));
+                    areas.Add(rectangle.Area);
                 }
             }
         }
@@ -86,39 +90,73 @@ internal class Day9Solution : ISolution
         return points;
     }
 
-    private readonly record struct Point(long X, long Y)
-    {
-        internal long AreaTo(Point other)
-        {
-            return (Math.Abs(X - other.X) + 1) * (Math.Abs(Y - other.Y) + 1);
-        }
-
-        internal bool IsBetweenInclusive(Point point1, Point point2)
-        {
-            return (long.Min(point1.X, point2.X) <= X && X <= long.Max(point1.X, point2.X)) && (long.Min(point1.Y, point2.Y) <= Y && Y <= long.Max(point1.Y, point2.Y));
-        }
-    }
+    private readonly record struct Point(long X, long Y);
 
     private readonly record struct Rectangle(Point Point1, Point Point2)
     {
-        internal long Area => Point1.AreaTo(Point2);
+        internal long Area => (Math.Abs(Point1.X - Point2.X) + 1) * (Math.Abs(Point1.Y - Point2.Y) + 1);
+
+        internal IEnumerable<Line> Edges
+        {
+            get
+            {
+                // Left
+                yield return new Line(Point1, new Point(Point1.X, Point2.Y));
+
+                // Top
+                yield return new Line(Point1, new Point(Point2.X, Point1.Y));
+
+                // Right
+                yield return new Line(Point2, new Point(Point2.X, Point1.Y));
+
+                // Bottom
+                yield return new Line(Point2, new Point(Point1.X, Point2.Y));
+            }
+        }
     }
 
     private readonly record struct Line(Point Start, Point End)
     {
-        internal bool Cuts(Rectangle rectangle)
+        private double M => ((double)End.Y - Start.Y) / (End.X - Start.X);
+
+        private double C => Start.Y - M * Start.X;
+
+        internal bool Intersects(Rectangle rectangle)
         {
-            throw new NotImplementedException();
+            var @this = this;
+            return rectangle.Edges.Any(e => @this.Intersects(e));
         }
 
-        private bool BetweenExclusive(long value, long bound1, long bound2)
+        private bool Intersects(Line other)
         {
-            return long.Min(bound1, bound2) < value && value < long.Max(bound1, bound2);
+            if (M == other.M)
+            {
+                return false;
+            }
+
+            double x;
+
+            if (M == double.PositiveInfinity)
+            {
+                x = Start.X;
+            }
+            else if (other.M == double.PositiveInfinity)
+            {
+                x = other.Start.X;
+            }
+            else
+            {
+                x = (other.C - C) / (M - other.M);
+            }
+
+            var y = M * x + C;
+
+            return Between(x, Start.X, End.X) && Between(y, Start.Y, End.Y) && Between(x, other.Start.X, other.End.X) && Between(y, other.Start.Y, other.End.Y);
         }
 
-        private bool BetweenInclusive(long value, long bound1, long bound2)
+        private static bool Between(double x, long start, long end)
         {
-            return long.Min(bound1, bound2) <= value && value <= long.Max(bound1, bound2);
+            return double.Min(start, end) < x && x < double.Max(start, end);
         }
     }
 }
