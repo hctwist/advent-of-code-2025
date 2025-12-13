@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Formats.Asn1;
+using System.Runtime.Serialization;
 using AdventOfCode.Framework.Solutions;
 
 namespace AdventOfCode;
@@ -43,29 +44,11 @@ internal class Day9Solution : ISolution
 
         for (var i = 0; i < redTilePoints.Count; i++)
         {
-            logger.Log($"Point {i}");
-
             for (var j = i + 1; j < redTilePoints.Count; j++)
             {
-                if (redTilePoints[i] == new Point(11, 1) && redTilePoints[j] == new Point(2, 5))
-                {
-                    Debugger.Break();
-                }
-
                 var rectangle = new Rectangle(redTilePoints[i], redTilePoints[j]);
 
-                var invalid = false;
-
-                foreach (var line in lines)
-                {
-                    if (line.Intersects(rectangle))
-                    {
-                        invalid = true;
-                        break;
-                    }
-                }
-
-                if (!invalid)
+                if (!lines.Any(l => l.Intersects(rectangle)))
                 {
                     areas.Add(rectangle.Area);
                 }
@@ -95,68 +78,38 @@ internal class Day9Solution : ISolution
     private readonly record struct Rectangle(Point Point1, Point Point2)
     {
         internal long Area => (Math.Abs(Point1.X - Point2.X) + 1) * (Math.Abs(Point1.Y - Point2.Y) + 1);
-
-        internal IEnumerable<Line> Edges
-        {
-            get
-            {
-                // Left
-                yield return new Line(Point1, new Point(Point1.X, Point2.Y));
-
-                // Top
-                yield return new Line(Point1, new Point(Point2.X, Point1.Y));
-
-                // Right
-                yield return new Line(Point2, new Point(Point2.X, Point1.Y));
-
-                // Bottom
-                yield return new Line(Point2, new Point(Point1.X, Point2.Y));
-            }
-        }
     }
 
     private readonly record struct Line(Point Start, Point End)
     {
-        private double M => ((double)End.Y - Start.Y) / (End.X - Start.X);
-
-        private double C => Start.Y - M * Start.X;
-
         internal bool Intersects(Rectangle rectangle)
         {
-            var @this = this;
-            return rectangle.Edges.Any(e => @this.Intersects(e));
-        }
-
-        private bool Intersects(Line other)
-        {
-            if (M == other.M)
+            if (Start.X == End.X)
             {
-                return false;
+                return Between(Start.X, rectangle.Point1.X, rectangle.Point2.X) && Intersets(Start.Y, End.Y, rectangle.Point1.Y, rectangle.Point2.Y);
             }
-
-            double x;
-
-            if (M == double.PositiveInfinity)
+            else if (Start.Y == End.Y)
             {
-                x = Start.X;
-            }
-            else if (other.M == double.PositiveInfinity)
-            {
-                x = other.Start.X;
+                return Between(Start.Y, rectangle.Point1.Y, rectangle.Point2.Y) && Intersets(Start.X, End.X, rectangle.Point1.X, rectangle.Point2.X);
             }
             else
             {
-                x = (other.C - C) / (M - other.M);
+                throw new NotSupportedException();
             }
-
-            var y = M * x + C;
-
-            return Between(x, Start.X, End.X) && Between(y, Start.Y, End.Y) && Between(x, other.Start.X, other.End.X) && Between(y, other.Start.Y, other.End.Y);
         }
 
-        private static bool Between(double x, long start, long end)
+        private static bool Between(long value, long start, long end)
         {
-            return double.Min(start, end) < x && x < double.Max(start, end);
+            return long.Min(start, end) < value && value < long.Max(start, end);
+        }
+
+        private static bool Intersets(
+            long line1Start,
+            long line1End,
+            long line2Start,
+            long line2End)
+        {
+            return long.Min(line1Start, line1End) < long.Max(line2Start, line2End) && long.Min(line2Start, line2End) < long.Max(line1Start, line1End);
         }
     }
 }
